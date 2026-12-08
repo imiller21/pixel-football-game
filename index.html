@@ -1,0 +1,663 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pixel Football Dynasty</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;background:#10151c;color:white;
+  font-family:monospace;text-align:center
+}
+header{background:#202c38;padding:16px;border-bottom:4px solid #e6b83f}
+h1{color:#f5c542;margin:5px;font-size:30px}
+h2{color:#f5c542}
+button,select{
+  background:#e8b93d;color:#171717;border:0;
+  padding:11px 15px;margin:5px;font-weight:bold;
+  font-family:monospace;cursor:pointer;border-radius:4px
+}
+button:hover{background:#ffe18a}
+button:disabled{opacity:.4;cursor:not-allowed}
+.panel{
+  background:#202c38;border:2px solid #465666;
+  border-radius:8px;padding:14px;margin:10px auto;
+  max-width:900px
+}
+.stats{display:flex;justify-content:center;gap:15px;flex-wrap:wrap}
+.stat{background:#111b25;padding:12px;border-radius:5px;min-width:100px}
+#game{display:none}
+canvas{
+  width:96%;max-width:900px;background:#287c36;
+  border:4px solid white;image-rendering:pixelated
+}
+#message{color:#f5c542;font-size:17px;min-height:25px}
+.small{color:#bdc8d1;font-size:12px}
+.player{padding:8px;border-bottom:1px solid #465666}
+#management{display:none}
+#fieldControls{display:none}
+</style>
+</head>
+<body>
+
+<header>
+<h1>🏈 PIXEL FOOTBALL</h1>
+<p>DYNASTY MODE</p>
+</header>
+
+<section id="home">
+<div class="panel">
+<h2>BUILD YOUR FRANCHISE</h2>
+<p>Choose your team and start your football dynasty.</p>
+<select id="teamChoice">
+<option value="0">Pittsburgh Ironhawks</option>
+<option value="1">Dallas Outlaws</option>
+<option value="2">Chicago Wolves</option>
+<option value="3">Miami Sharks</option>
+<option value="4">New York Knights</option>
+<option value="5">Seattle Storm</option>
+</select>
+<br>
+<button onclick="newFranchise()">START NEW FRANCHISE</button>
+<button onclick="loadFranchise()">LOAD SAVED GAME</button>
+</div>
+<div class="panel">
+<h3>HOW TO PLAY</h3>
+<p>Move: WASD or Arrow Keys</p>
+<p>Choose receiver: 1, 2, or 3</p>
+<p>Throw: SPACE</p>
+<p>Run with quarterback: R</p>
+<p>Next play: Click NEXT PLAY</p>
+</div>
+</section>
+
+<section id="dashboard" style="display:none">
+<div class="panel">
+<h2 id="teamName">YOUR TEAM</h2>
+<div class="stats">
+<div class="stat">WINS<br><b id="wins">0</b></div>
+<div class="stat">LOSSES<br><b id="losses">0</b></div>
+<div class="stat">WEEK<br><b id="week">1</b></div>
+<div class="stat">CREDITS<br><b id="credits">100</b></div>
+<div class="stat">TEAM RATING<br><b id="rating">60</b></div>
+</div>
+<h3 id="seasonStatus">REGULAR SEASON</h3>
+<p id="nextOpponent">Next opponent: --</p>
+<button onclick="startGame()">PLAY NEXT GAME</button>
+<button onclick="showManagement()">TEAM MANAGEMENT</button>
+<button onclick="showHome()">MAIN MENU</button>
+</div>
+</section>
+
+<section id="management">
+<div class="panel">
+<h2>FRONT OFFICE</h2>
+<p id="money"></p>
+<h3>YOUR ROSTER</h3>
+<div id="roster"></div>
+<h3>PLAYER DEVELOPMENT</h3>
+<button onclick="upgrade('QB')">UPGRADE QB - 25</button>
+<button onclick="upgrade('WR')">UPGRADE WR - 25</button>
+<button onclick="upgrade('RB')">UPGRADE RB - 25</button>
+<button onclick="upgrade('DEF')">UPGRADE DEFENSE - 25</button>
+<h3>COACHING STAFF</h3>
+<p id="coachInfo"></p>
+<button onclick="upgradeCoach()">UPGRADE HEAD COACH - 40</button>
+<h3>PLAYER DRAFT & RECRUITING</h3>
+<div id="prospects"></div>
+<button onclick="recruit()">SIGN RANDOM PROSPECT - 30</button>
+<br>
+<button onclick="backDashboard()">BACK TO FRANCHISE</button>
+</div>
+</section>
+
+<section id="game">
+<div class="panel">
+<h2 id="matchTitle">GAME DAY</h2>
+<div class="stats">
+<div class="stat">YOUR SCORE<br><b id="myScore">0</b></div>
+<div class="stat">OPPONENT<br><b id="oppScore">0</b></div>
+<div class="stat">DOWN<br><b id="down">1</b></div>
+<div class="stat">TO GO<br><b id="toGo">10</b></div>
+<div class="stat">YARD LINE<br><b id="yard">20</b></div>
+</div>
+<p id="message">Ready for kickoff!</p>
+<canvas id="field" width="900" height="500"></canvas>
+<div id="fieldControls">
+<p>WASD / ARROWS = MOVE | 1-3 = SELECT RECEIVER | SPACE = THROW | R = RUN</p>
+<button onclick="nextPlay()" id="nextButton">NEXT PLAY</button>
+<button onclick="backDashboard()">EXIT GAME</button>
+</div>
+</div>
+</section>
+
+<script>
+const teams=[
+ {name:"Pittsburgh Ironhawks",rating:85},
+ {name:"Dallas Outlaws",rating:82},
+ {name:"Chicago Wolves",rating:79},
+ {name:"Miami Sharks",rating:83},
+ {name:"New York Knights",rating:78},
+ {name:"Seattle Storm",rating:81}
+];
+
+let franchise=null;
+let match=null;
+let keys={};
+let animationStarted=false;
+let selected=1;
+
+const canvas=document.getElementById("field");
+const ctx=canvas.getContext("2d");
+
+function show(id){
+ ["home","dashboard","management","game"].forEach(x=>{
+  document.getElementById(x).style.display=x===id?"block":"none";
+ });
+}
+
+function newFranchise(){
+ let t=teams[+document.getElementById("teamChoice").value];
+ franchise={
+  team:t.name,
+  baseRating:t.rating,
+  wins:0,losses:0,week:1,
+  credits:100,coach:1,
+  playoff:0,champion:false,
+  roster:[
+   {name:"Alex Carter",pos:"QB",rating:75,salary:10},
+   {name:"Marcus Hill",pos:"WR",rating:77,salary:8},
+   {name:"Jordan Reed",pos:"WR",rating:73,salary:7},
+   {name:"Tyler Brooks",pos:"RB",rating:76,salary:8},
+   {name:"Dylan Stone",pos:"DEF",rating:74,salary:8}
+  ]
+ };
+ save();
+ updateDashboard();
+ show("dashboard");
+}
+
+function save(){
+ if(franchise) localStorage.setItem("pixelDynasty",JSON.stringify(franchise));
+}
+
+function loadFranchise(){
+ let data=localStorage.getItem("pixelDynasty");
+ if(!data){alert("No saved franchise found!");return;}
+ franchise=JSON.parse(data);
+ updateDashboard();
+ show("dashboard");
+}
+
+function teamRating(){
+ let total=franchise.roster.reduce((a,p)=>a+p.rating,0);
+ return Math.round(total/franchise.roster.length);
+}
+
+function updateDashboard(){
+ document.getElementById("teamName").innerText=franchise.team;
+ document.getElementById("wins").innerText=franchise.wins;
+ document.getElementById("losses").innerText=franchise.losses;
+ document.getElementById("week").innerText=
+  franchise.playoff? "PLAYOFF "+franchise.playoff:franchise.week;
+ document.getElementById("credits").innerText=franchise.credits;
+ document.getElementById("rating").innerText=teamRating();
+
+ document.getElementById("seasonStatus").innerText=
+  franchise.champion?"🏆 DYNASTY CHAMPIONS":
+  franchise.playoff?"PLAYOFFS":
+  "REGULAR SEASON";
+
+ let opponent=franchise.playoff?
+  ["Wild Card","Semifinal","Championship"][franchise.playoff-1]:
+  teams[(franchise.week+2)%teams.length].name;
+
+ document.getElementById("nextOpponent").innerText=
+  franchise.champion?"Season complete! Start a new franchise to play again.":
+  "Next opponent: "+opponent;
+}
+
+function showHome(){show("home");}
+function backDashboard(){
+ updateDashboard();
+ show("dashboard");
+}
+function showManagement(){
+ renderManagement();
+ show("management");
+}
+
+function renderManagement(){
+ document.getElementById("money").innerText=
+  "Available credits: "+franchise.credits;
+
+ document.getElementById("coachInfo").innerText=
+  "Head Coach Level "+franchise.coach+
+  " | Team coaching bonus: "+(franchise.coach*2)+"%";
+
+ document.getElementById("roster").innerHTML=
+ franchise.roster.map((p,i)=>
+ `<div class="player">
+ <b>${p.name}</b> - ${p.pos} - Rating: ${p.rating}
+ - Weekly salary: ${p.salary} credits
+ </div>`).join("");
+
+ let names=["Ethan Wilson","Noah Davis","Liam Parker",
+ "Mason Brooks","Logan Carter","Caleb Turner"];
+
+ document.getElementById("prospects").innerHTML=
+ names.slice(0,3).map((n,i)=>
+ `<div class="player">${n} | ${
+ ["WR","RB","DEF"][i]} | Potential: ${75+i*5}</div>`).join("");
+}
+
+function upgrade(pos){
+ if(franchise.credits<25){alert("Not enough credits!");return;}
+ let p=franchise.roster.find(x=>x.pos===pos);
+ if(!p){alert("You need to recruit a "+pos+" first.");return;}
+ if(p.rating>=99){alert("This player is already maxed out!");return;}
+ p.rating=Math.min(99,p.rating+5);
+ franchise.credits-=25;
+ save();
+ renderManagement();
+ updateDashboard();
+}
+
+function upgradeCoach(){
+ if(franchise.credits<40){alert("Not enough credits!");return;}
+ franchise.coach++;
+ franchise.credits-=40;
+ save();
+ renderManagement();
+ updateDashboard();
+}
+
+function recruit(){
+ if(franchise.credits<30){alert("Not enough credits!");return;}
+ if(franchise.roster.length>=12){alert("Roster is full!");return;}
+
+ let positions=["QB","WR","RB","DEF"];
+ let pos=positions[Math.floor(Math.random()*positions.length)];
+ let names=["Evan Miller","Ryan Cooper","Jack Bennett",
+ "Owen Mitchell","Luke Foster","Aiden Scott"];
+ let name=names[Math.floor(Math.random()*names.length)];
+
+ franchise.roster.push({
+  name:name,pos:pos,
+  rating:65+Math.floor(Math.random()*20),
+  salary:6
+ });
+ franchise.credits-=30;
+ save();
+ renderManagement();
+ updateDashboard();
+}
+
+function startGame(){
+ if(franchise.champion){alert("You already won the championship!");return;}
+
+ let opponent=franchise.playoff?
+ ["Wild Card","Semifinal","Championship"][franchise.playoff-1]:
+ teams[(franchise.week+2)%teams.length].name;
+
+ match={
+  opponent:opponent,
+  score:0,
+  opp:0,
+  down:1,
+  toGo:10,
+  yard:20,
+  plays:0,
+  active:false,
+  over:false,
+  qb:{x:100,y:250},
+  receivers:[],
+  defenders:[],
+  ball:null,
+  carrier:null,
+  receiver:1,
+  message:"Choose a receiver or run!",
+  touchdowns:0
+ };
+
+ document.getElementById("matchTitle").innerText=
+  franchise.team+" VS "+opponent;
+ document.getElementById("fieldControls").style.display="block";
+ document.getElementById("nextButton").style.display="none";
+ show("game");
+ nextPlay();
+}
+
+function nextPlay(){
+ if(!match||match.over)return;
+
+ match.active=true;
+ match.ball=null;
+ match.carrier=null;
+ match.qb={x:100,y:250};
+
+ match.receivers=[
+  {x:260,y:100},
+  {x:260,y:250},
+  {x:260,y:400}
+ ];
+
+ match.defenders=[
+  {x:440,y:120},
+  {x:470,y:250},
+  {x:440,y:380},
+  {x:580,y:200}
+ ];
+
+ selected=1;
+ match.receiver=1;
+ match.message="Play started! Choose a receiver or run!";
+ document.getElementById("nextButton").style.display="none";
+ updateScoreboard();
+}
+
+function updateScoreboard(){
+ document.getElementById("myScore").innerText=match.score;
+ document.getElementById("oppScore").innerText=match.opp;
+ document.getElementById("down").innerText=match.down;
+ document.getElementById("toGo").innerText=match.toGo;
+ document.getElementById("yard").innerText=match.yard;
+ document.getElementById("message").innerText=match.message;
+}
+
+function endPlay(result,gain=0){
+ if(!match.active)return;
+ match.active=false;
+ match.plays++;
+ match.yard=Math.min(100,match.yard+gain);
+
+ if(result==="TD"){
+  match.score+=7;
+  match.touchdowns++;
+  match.message="TOUCHDOWN! +7 POINTS!";
+  match.yard=20;
+  match.down=1;
+  match.toGo=10;
+ }else if(result==="INT"){
+  match.message="INTERCEPTION! TURNOVER!";
+  match.down=1;
+  match.yard=20;
+ }else if(result==="TACKLE"){
+  match.message="TACKLED! GAIN: "+gain+" YARDS";
+  if(gain>=match.toGo){
+   match.down=1;match.toGo=10;
+   match.message+=" - FIRST DOWN!";
+  }else{
+   match.down++;
+   match.toGo-=gain;
+  }
+ }else if(result==="INCOMPLETE"){
+  match.message="INCOMPLETE PASS!";
+  match.down++;
+ }else if(result==="SACK"){
+  match.message="SACKED! LOST YARDS!";
+  match.down++;
+  match.yard=Math.max(0,match.yard-3);
+ }
+
+ if(match.down>4){
+  match.message+=" FOURTH DOWN FAILED - TURNOVER!";
+  match.down=1;
+  match.toGo=10;
+  match.yard=20;
+ }
+
+ if(match.yard>=100){
+  match.score+=7;
+  match.touchdowns++;
+  match.message="TOUCHDOWN! +7 POINTS!";
+  match.yard=20;
+  match.down=1;
+  match.toGo=10;
+ }
+
+ if(match.plays>=10){
+  finishGame();
+  return;
+ }
+
+ updateScoreboard();
+ document.getElementById("nextButton").style.display="inline-block";
+}
+
+function throwBall(){
+ if(!match.active||match.ball||match.carrier)return;
+ let target=match.receivers[selected-1];
+ match.ball={x:match.qb.x,y:match.qb.y,target:target};
+ match.message="PASS IN THE AIR!";
+}
+
+function runQB(){
+ if(!match.active||match.ball||match.carrier)return;
+ match.carrier=match.qb;
+ match.message="QB KEEPS THE BALL! RUN!";
+}
+
+function finishGame(){
+ match.active=false;
+ match.over=true;
+
+ let teamStrength=teamRating()+franchise.coach*2;
+ let opponentStrength=70+Math.floor(Math.random()*25);
+ match.opp=Math.max(0,Math.floor(
+  opponentStrength/5+Math.random()*9-3
+ ));
+
+ if(match.score>match.opp){
+  franchise.wins++;
+  franchise.credits+=25;
+  match.message="YOU WON! +25 CREDITS!";
+  if(franchise.playoff){
+   franchise.playoff++;
+   if(franchise.playoff>3){
+    franchise.champion=true;
+    match.message="🏆 YOU ARE THE DYNASTY CHAMPIONS!";
+   }
+  }
+ }else if(match.score===match.opp){
+  match.message="TIE GAME!";
+  franchise.credits+=10;
+  if(franchise.playoff) franchise.playoff=0;
+  else franchise.losses++;
+ }else{
+  franchise.losses++;
+  match.message="GAME OVER - YOU LOST!";
+  if(franchise.playoff) franchise.playoff=0;
+ }
+
+ if(!franchise.playoff&&!franchise.champion){
+  franchise.week++;
+  if(franchise.week>17){
+   franchise.playoff=1;
+  }
+ }
+
+ franchise.credits+=10;
+ franchise.credits-=franchise.roster.reduce((a,p)=>a+p.salary,0);
+ franchise.credits=Math.max(0,franchise.credits);
+
+ save();
+ document.getElementById("message").innerText=
+  match.message+" FINAL: "+match.score+" - "+match.opp;
+ document.getElementById("nextButton").style.display="none";
+ updateScoreboard();
+ updateDashboard();
+}
+
+function drawField(){
+ ctx.fillStyle="#287c36";
+ ctx.fillRect(0,0,900,500);
+
+ for(let x=50;x<900;x+=50){
+  ctx.strokeStyle="rgba(255,255,255,.75)";
+  ctx.lineWidth=2;
+  ctx.beginPath();
+  ctx.moveTo(x,0);
+  ctx.lineTo(x,500);
+  ctx.stroke();
+ }
+
+ ctx.fillStyle="#175522";
+ ctx.fillRect(850,0,50,500);
+ ctx.fillStyle="white";
+ ctx.font="bold 22px monospace";
+ ctx.fillText("TD",860,250);
+ ctx.fillText("END ZONE",840,30);
+
+ ctx.fillStyle="white";
+ ctx.font="15px monospace";
+ ctx.fillText("YOUR TEAM",20,25);
+}
+
+function drawPlayer(x,y,color,label){
+ ctx.fillStyle=color;
+ ctx.fillRect(x-12,y-14,24,28);
+ ctx.fillStyle="#111";
+ ctx.fillRect(x-9,y-12,18,7);
+ ctx.fillStyle="white";
+ ctx.font="12px monospace";
+ ctx.fillText(label,x-5,y+5);
+}
+
+function draw(){
+ if(!match)return;
+ drawField();
+
+ drawPlayer(match.qb.x,match.qb.y,"#f5c542","QB");
+
+ match.receivers.forEach((p,i)=>{
+  drawPlayer(p.x,p.y,"#43a5ff",String(i+1));
+  if(selected===i+1&&match.active){
+   ctx.strokeStyle="yellow";
+   ctx.strokeRect(p.x-17,p.y-20,34,40);
+  }
+ });
+
+ match.defenders.forEach(d=>{
+  drawPlayer(d.x,d.y,"#e83b3b","D");
+ });
+
+ if(match.ball){
+  ctx.fillStyle="#8b4513";
+  ctx.beginPath();
+  ctx.ellipse(match.ball.x,match.ball.y,10,6,0,0,Math.PI*2);
+  ctx.fill();
+ }
+}
+
+function update(){
+ if(!match||!match.active)return;
+
+ const speed=3.3;
+ let carrier=match.carrier||match.qb;
+
+ if(!match.ball){
+  if(keys.ArrowUp||keys.w)carrier.y-=speed;
+  if(keys.ArrowDown||keys.s)carrier.y+=speed;
+  if(keys.ArrowLeft||keys.a)carrier.x-=speed;
+  if(keys.ArrowRight||keys.d)carrier.x+=speed;
+ }
+
+ carrier.x=Math.max(20,Math.min(870,carrier.x));
+ carrier.y=Math.max(25,Math.min(475,carrier.y));
+
+ // Receivers run downfield
+ match.receivers.forEach((p,i)=>{
+  if(!match.carrier&&!match.ball){
+   p.x=Math.min(750,p.x+0.5+i*0.2);
+  }
+ });
+
+ // Ball travels toward selected receiver
+ if(match.ball){
+  let b=match.ball;
+  let dx=b.target.x-b.x;
+  let dy=b.target.y-b.y;
+  let dist=Math.hypot(dx,dy);
+
+  if(dist<12){
+   let defender=match.defenders.find(d=>
+    Math.hypot(d.x-b.target.x,d.y-b.target.y)<30
+   );
+
+   if(defender){
+    endPlay("INT");
+   }else{
+    match.carrier=b.target;
+    match.ball=null;
+    match.message="CAUGHT! RUN FOR THE END ZONE!";
+   }
+  }else{
+   b.x+=dx/dist*9;
+   b.y+=dy/dist*9;
+  }
+ }
+
+ // Defenders chase the ball carrier
+ if(!match.ball){
+  match.defenders.forEach(d=>{
+   let target=match.carrier||match.qb;
+   let dx=target.x-d.x;
+   let dy=target.y-d.y;
+   let dist=Math.hypot(dx,dy);
+
+   if(dist>0){
+    d.x+=dx/dist*1.7;
+    d.y+=dy/dist*1.7;
+   }
+
+   if(match.active&&dist<19){
+    let gain=Math.max(0,Math.floor((target.x-100)/8));
+    endPlay("TACKLE",gain);
+   }
+  });
+ }
+
+ // Touchdown
+ if(match.active&&carrier.x>=850){
+  let gain=Math.max(0,Math.floor((carrier.x-100)/8));
+  endPlay("TD",gain);
+ }
+
+ updateScoreboard();
+}
+
+function gameLoop(){
+ update();
+ draw();
+ requestAnimationFrame(gameLoop);
+}
+
+document.addEventListener("keydown",e=>{
+ keys[e.key]=true;
+ if(e.repeat)return;
+
+ if(e.key==="1")selected=1;
+ if(e.key==="2")selected=2;
+ if(e.key==="3")selected=3;
+
+ if(e.code==="Space"){
+  e.preventDefault();
+  throwBall();
+ }
+
+ if(e.key.toLowerCase()==="r"){
+  runQB();
+ }
+});
+
+document.addEventListener("keyup",e=>{
+ keys[e.key]=false;
+});
+
+gameLoop();
+</script>
+</body>
+</html>
