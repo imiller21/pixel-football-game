@@ -3,611 +3,377 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pixel Football Dynasty</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Touchdown Hero</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#101820;color:white;font-family:monospace;text-align:center}
-header{background:#192b3a;padding:12px;border-bottom:4px solid #e7bd45}
-h1{color:#f5c542;margin:4px;font-size:29px}
-h2{color:#f5c542}
-button,select{padding:12px;background:#e7bd45;color:#151515;border:0;font-family:monospace;font-weight:bold;margin:5px;cursor:pointer;border-radius:3px}
-button:hover{background:#ffe28a}
-button:disabled{opacity:.4}
-main{max-width:1000px;margin:auto;padding:10px}
-.panel{background:#202f3e;border:2px solid #40566a;border-radius:6px;padding:15px;margin:12px 0}
-.hidden{display:none!important}
-.stats{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
-.stat{background:#101820;padding:10px;min-width:95px;border-radius:4px}
-.stat b{display:block;color:#f5c542;font-size:20px;margin-top:5px}
-#field{width:100%;display:block;border:3px solid white;background:#287c39;touch-action:none}
-#message{color:#f5c542;min-height:25px}
-#aimInfo{color:#b9cbd8;font-size:12px}
-.player{display:flex;justify-content:space-between;padding:10px;border-bottom:1px solid #455568;gap:8px}
-.small{font-size:12px;color:#b9cbd8}
+* { box-sizing:border-box; }
+body {
+ margin:0;
+ background:#17251b;
+ color:white;
+ font-family:Arial,sans-serif;
+ text-align:center;
+}
+h1 { color:#ffd447; margin:15px; }
+#stats {
+ display:flex;
+ justify-content:center;
+ gap:30px;
+ flex-wrap:wrap;
+ font-size:18px;
+ margin:12px;
+}
+#game {
+ display:block;
+ margin:10px auto;
+ width:min(95vw,900px);
+ background:#388b3c;
+ border:5px solid white;
+ border-radius:8px;
+}
+button {
+ background:#ffc928;
+ border:0;
+ padding:12px 22px;
+ margin:6px;
+ border-radius:8px;
+ font-size:16px;
+ font-weight:bold;
+ cursor:pointer;
+}
+button:hover { background:#ffdf70; }
+#message { font-size:19px; color:#ffe27b; min-height:25px; }
+.controls { margin:12px auto; }
+small { color:#ccc; }
 </style>
 </head>
 <body>
-<header>
-<h1>🏈 PIXEL FOOTBALL</h1>
-<div>DYNASTY EDITION</div>
-</header>
-<main>
 
-<section id="home">
-<div class="panel">
-<h2>BUILD YOUR FOOTBALL DYNASTY</h2>
-<p>Choose your team and start your career.</p>
-<select id="teamChoice">
-<option>Pittsburgh Ironhawks</option>
-<option>Dallas Outlaws</option>
-<option>Chicago Wolves</option>
-<option>Miami Sharks</option>
-<option>New York Knights</option>
-<option>Seattle Storm</option>
-</select>
-<br>
-<button onclick="newFranchise()">START FRANCHISE</button>
-<button onclick="loadFranchise()">LOAD SAVED GAME</button>
-</div>
-<div class="panel">
-<h3>HOW TO PLAY</h3>
-<p>Drag from the quarterback toward your target and release to throw.</p>
-<p>Press 1, 2, or 3 to choose a receiver.</p>
-<p>Move your receiver after catching with WASD or arrow keys.</p>
-<p>Press SPACE to throw to your selected receiver.</p>
-</div>
-</section>
+<h1>🏈 TOUCHDOWN HERO</h1>
 
-<section id="dashboard" class="hidden">
-<div class="panel">
-<h2 id="teamName"></h2>
-<div class="stats">
-<div class="stat">WINS<b id="wins">0</b></div>
-<div class="stat">LOSSES<b id="losses">0</b></div>
-<div class="stat">WEEK<b id="week">1</b></div>
-<div class="stat">CREDITS<b id="credits">100</b></div>
-<div class="stat">RATING<b id="rating">70</b></div>
+<div id="stats">
+ <span>Score: <b id="score">0</b></span>
+ <span>Down: <b id="down">1</b></span>
+ <span>Yards: <b id="yards">10</b></span>
+ <span>Time: <b id="time">60</b></span>
 </div>
-<h3 id="season"></h3>
-<p id="opponent"></p>
-<button onclick="startGame()">PLAY GAME</button>
-<button onclick="openRoster()">MY TEAM</button>
-<button onclick="openOffice()">FRONT OFFICE</button>
-</div>
-</section>
 
-<section id="roster" class="hidden">
-<div class="panel">
-<h2>TEAM ROSTER</h2>
-<div id="rosterList"></div>
-<button onclick="show('dashboard')">BACK</button>
-</div>
-</section>
+<canvas id="game" width="900" height="500"></canvas>
 
-<section id="office" class="hidden">
-<div class="panel">
-<h2>FRONT OFFICE</h2>
-<p id="officeMoney"></p>
-<h3>PLAYER UPGRADES</h3>
-<div id="upgrades"></div>
-<button onclick="recruit()">RECRUIT PLAYER - 30 CREDITS</button>
-<button onclick="coachUpgrade()">UPGRADE COACH - 40 CREDITS</button>
-<button onclick="show('dashboard')">BACK</button>
-</div>
-</section>
+<div id="message">Get ready to play!</div>
 
-<section id="gameScreen" class="hidden">
-<div class="panel">
-<h2 id="matchTitle">GAME DAY</h2>
-<div class="stats">
-<div class="stat">YOU<b id="myScore">0</b></div>
-<div class="stat">OPPONENT<b id="oppScore">0</b></div>
-<div class="stat">DOWN<b id="down">1</b></div>
-<div class="stat">TO GO<b id="toGo">10</b></div>
-<div class="stat">YARD LINE<b id="yard">20</b></div>
+<div class="controls">
+ <button onclick="startGame()">START GAME</button>
+ <button onclick="throwBall()">THROW BALL</button>
+ <button onclick="resetGame()">RESTART</button>
 </div>
-<p id="message">Choose your receiver!</p>
-<canvas id="field" width="900" height="470"></canvas>
-<p id="aimInfo">DRAG FROM YOUR QB TOWARD YOUR TARGET AND RELEASE.</p>
-<div>
-<button onclick="selectReceiver(1)">RECEIVER 1</button>
-<button onclick="selectReceiver(2)">RECEIVER 2</button>
-<button onclick="selectReceiver(3)">RECEIVER 3</button>
-</div>
-<div>
-<button onclick="throwSelected()">THROW [SPACE]</button>
-<button onclick="runPlay()">RUN [R]</button>
-<button id="nextButton" onclick="nextPlay()" class="hidden">NEXT PLAY</button>
-<button onclick="show('dashboard')">EXIT</button>
-</div>
-</div>
-</section>
 
-</main>
+<p>
+ <b>Controls:</b> WASD or arrow keys to move.
+ <br>
+ Press SPACE to throw the football.
+</p>
+<small>Score touchdowns by reaching the right side of the field!</small>
 
 <script>
-const $=id=>document.getElementById(id);
-const canvas=$("field");
+const canvas=document.getElementById("game");
 const ctx=canvas.getContext("2d");
 
-let team=null;
-let game=null;
+let player={x:100,y:250,r:13};
+let receiver={x:320,y:160,r:12};
+let defenders=[];
+let ball=null;
+let score=0;
+let down=1;
+let yards=10;
+let time=60;
+let playing=false;
+let gameTimer=null;
 let keys={};
-let selected=1;
-let aim=null;
-let pointerDown=false;
+let message="Get ready to play!";
+let lastTime=0;
 
-function show(id){
-["home","dashboard","roster","office","gameScreen"].forEach(x=>$(x).classList.add("hidden"));
-$(id).classList.remove("hidden");
-}
-
-function newFranchise(){
-team={
-name:$("teamChoice").value,
-wins:0,losses:0,week:1,
-credits:120,coach:1,champion:false,
-roster:[
-{name:"Alex Carter",pos:"QB",rating:84},
-{name:"Marcus Hill",pos:"WR",rating:85},
-{name:"Jordan Reed",pos:"WR",rating:78},
-{name:"Tyler Brooks",pos:"RB",rating:82},
-{name:"Dylan Stone",pos:"DEF",rating:80}
-]
-};
-save();
-dashboard();
-show("dashboard");
+function updateStats(){
+ document.getElementById("score").textContent=score;
+ document.getElementById("down").textContent=down;
+ document.getElementById("yards").textContent=yards;
+ document.getElementById("time").textContent=time;
+ document.getElementById("message").textContent=message;
 }
 
-function save(){
-localStorage.setItem("pixelFootballSave",JSON.stringify(team));
+function field(){
+ ctx.fillStyle="#388b3c";
+ ctx.fillRect(0,0,900,500);
+
+ for(let x=0;x<900;x+=100){
+  ctx.fillStyle="rgba(255,255,255,.045)";
+  ctx.fillRect(x,0,50,500);
+ }
+
+ ctx.strokeStyle="white";
+ ctx.lineWidth=3;
+ ctx.strokeRect(20,25,860,450);
+
+ for(let x=100;x<900;x+=100){
+  ctx.beginPath();
+  ctx.moveTo(x,25);
+  ctx.lineTo(x,475);
+  ctx.stroke();
+
+  ctx.fillStyle="white";
+  ctx.font="18px Arial";
+  let number=Math.abs(50-Math.round(x/10));
+  ctx.fillText(number, x-10,45);
+  ctx.fillText(number, x-10,465);
+ }
+
+ ctx.fillStyle="rgba(255,255,255,.7)";
+ ctx.font="bold 24px Arial";
+ ctx.fillText("TOUCHDOWN ZONE",760,250);
+
+ ctx.fillStyle="#fff";
+ ctx.fillRect(865,25,4,450);
 }
 
-function loadFranchise(){
-let data=localStorage.getItem("pixelFootballSave");
-if(!data)return alert("No saved game found!");
-team=JSON.parse(data);
-dashboard();
-show("dashboard");
+function drawPlayer(p,color,label){
+ ctx.beginPath();
+ ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+ ctx.fillStyle=color;
+ ctx.fill();
+
+ ctx.lineWidth=2;
+ ctx.strokeStyle="white";
+ ctx.stroke();
+
+ ctx.fillStyle="white";
+ ctx.font="12px Arial";
+ ctx.textAlign="center";
+ ctx.fillText(label,p.x,p.y-19);
+ ctx.textAlign="left";
 }
 
-function rating(){
-return Math.round(team.roster.reduce((a,p)=>a+p.rating,0)/team.roster.length);
-}
-
-function dashboard(){
-$("teamName").innerText=team.name;
-$("wins").innerText=team.wins;
-$("losses").innerText=team.losses;
-$("week").innerText=team.week;
-$("credits").innerText=team.credits;
-$("rating").innerText=rating();
-$("season").innerText=team.champion?"CHAMPIONS!":"REGULAR SEASON";
-$("opponent").innerText=team.champion?"You won the championship!":
-"NEXT OPPONENT: "+["Dallas Outlaws","Miami Sharks","Chicago Wolves","Seattle Storm","New York Knights"][team.week%5];
-}
-
-function openRoster(){
-$("rosterList").innerHTML=team.roster.map(p=>
-`<div class="player"><b>${p.name}</b><span>${p.pos} • ${p.rating} OVR</span></div>`
-).join("");
-show("roster");
-}
-
-function openOffice(){
-$("officeMoney").innerText="Credits: "+team.credits;
-$("upgrades").innerHTML=team.roster.map((p,i)=>
-`<div class="player">
-<span>${p.name} (${p.pos}) - ${p.rating}</span>
-<button onclick="upgrade(${i})">UPGRADE 25</button>
-</div>`).join("");
-show("office");
-}
-
-function upgrade(i){
-if(team.credits<25)return alert("Not enough credits!");
-if(team.roster[i].rating>=99)return alert("Player maxed out!");
-team.roster[i].rating=Math.min(99,team.roster[i].rating+5);
-team.credits-=25;
-save();openOffice();dashboard();
-}
-
-function recruit(){
-if(team.credits<30)return alert("Not enough credits!");
-if(team.roster.length>=12)return alert("Roster full!");
-let pos=["WR","RB","DEF"][Math.floor(Math.random()*3)];
-let names=["Ethan Wilson","Noah Davis","Liam Parker","Mason Brooks","Owen Mitchell"];
-team.roster.push({name:names[Math.floor(Math.random()*names.length)],pos,rating:65+Math.floor(Math.random()*20)});
-team.credits-=30;
-save();openOffice();dashboard();
-}
-
-function coachUpgrade(){
-if(team.credits<40)return alert("Not enough credits!");
-team.coach++;
-team.credits-=40;
-save();openOffice();dashboard();
-}
-
-function startGame(){
-game={
-score:0,opp:0,down:1,toGo:10,yard:20,
-plays:0,active:true,over:false,
-qb:{x:105,y:235},
-receivers:[],defenders:[],
-ball:null,carrier:null,
-message:"Choose a receiver and throw!"
-};
-$("matchTitle").innerText=team.name+" VS "+$("opponent").innerText.replace("NEXT OPPONENT: ","");
-show("gameScreen");
-setupPlay();
-}
-
-function setupPlay(){
-game.active=true;
-game.ball=null;
-game.carrier=null;
-game.qb={x:110,y:235};
-game.receivers=[
-{x:260,y:95,route:0},
-{x:260,y:235,route:1},
-{x:260,y:375,route:2}
-];
-game.defenders=[
-{x:440,y:115},
-{x:475,y:235},
-{x:440,y:355},
-{x:570,y:175},
-{x:610,y:300}
-];
-selected=1;
-aim=null;
-$("nextButton").classList.add("hidden");
-game.message="Drag to aim your pass!";
-updateHUD();
-}
-
-function selectReceiver(n){
-selected=n;
-if(game&&game.active){
-game.message="Receiver "+n+" selected!";
-updateHUD();
-}
-}
-
-function updateHUD(){
-$("myScore").innerText=game.score;
-$("oppScore").innerText=game.opp;
-$("down").innerText=game.down;
-$("toGo").innerText=game.toGo;
-$("yard").innerText=game.yard;
-$("message").innerText=game.message;
-}
-
-function throwBall(target){
-if(!game||!game.active||game.ball||game.carrier)return;
-let p=target||game.receivers[selected-1];
-game.ball={
-x:game.qb.x,
-y:game.qb.y,
-tx:p.x,
-ty:p.y,
-target:p,
-speed:10
-};
-game.message="PASS IN THE AIR!";
-updateHUD();
-}
-
-function throwSelected(){
-if(!game||!game.active)return;
-throwBall(game.receivers[selected-1]);
-}
-
-function runPlay(){
-if(!game||!game.active||game.ball||game.carrier)return;
-game.carrier=game.qb;
-game.message="QB RUN! MOVE DOWNFIELD!";
-updateHUD();
-}
-
-function endPlay(type,gain=0){
-if(!game.active)return;
-game.active=false;
-game.plays++;
-game.ball=null;
-game.carrier=null;
-
-if(type==="TD"){
-game.score+=7;
-game.yard=20;
-game.down=1;
-game.toGo=10;
-game.message="TOUCHDOWN! +7 POINTS!";
-}else if(type==="INT"){
-game.message="INTERCEPTION! TURNOVER!";
-game.yard=20;
-game.down=1;
-game.toGo=10;
-}else if(type==="INCOMPLETE"){
-game.down++;
-game.message="INCOMPLETE PASS!";
-}else{
-game.yard+=gain;
-if(game.yard>=100){
-game.score+=7;
-game.yard=20;
-game.down=1;
-game.toGo=10;
-game.message="TOUCHDOWN!";
-}else if(gain>=game.toGo){
-game.down=1;
-game.toGo=10;
-game.message="FIRST DOWN! "+gain+" YARDS!";
-}else{
-game.down++;
-game.toGo-=gain;
-game.message="TACKLED! "+gain+" YARDS.";
-}
-}
-
-if(game.down>4){
-game.down=1;
-game.yard=20;
-game.toGo=10;
-game.message+=" TURNOVER ON DOWNS!";
-}
-
-if(game.plays>=8){
-finishGame();
-return;
-}
-$("nextButton").classList.remove("hidden");
-updateHUD();
-}
-
-function finishGame(){
-game.active=false;
-game.over=true;
-let opponentScore=Math.max(0,Math.floor(5+Math.random()*15-rating()/15));
-game.opp=opponentScore;
-if(game.score===game.opp)game.opp++;
-let won=game.score>game.opp;
-if(won){
-team.wins++;
-team.credits+=35;
-game.message="YOU WON! +35 CREDITS!";
-}else{
-team.losses++;
-game.message="YOU LOST! KEEP WORKING!";
-}
-team.credits+=10;
-team.week++;
-if(team.week>17){
-team.week=1;
-if(team.wins>team.losses){
-team.champion=true;
-game.message="🏆 GREAT SEASON! YOU ARE THE CHAMPIONS!";
-}
-}
-team.credits=Math.max(0,team.credits-team.roster.length*3);
-save();
-dashboard();
-$("nextButton").classList.add("hidden");
-updateHUD();
-}
-
-function coords(e){
-let r=canvas.getBoundingClientRect();
-return {
-x:(e.clientX-r.left)*canvas.width/r.width,
-y:(e.clientY-r.top)*canvas.height/r.height
-};
-}
-
-canvas.addEventListener("pointerdown",e=>{
-if(!game||!game.active||game.ball||game.carrier)return;
-let p=coords(e);
-pointerDown=true;
-aim={x:p.x,y:p.y};
-canvas.setPointerCapture(e.pointerId);
-});
-
-canvas.addEventListener("pointermove",e=>{
-if(pointerDown)aim=coords(e);
-});
-
-canvas.addEventListener("pointerup",e=>{
-if(!pointerDown)return;
-pointerDown=false;
-let p=coords(e);
-let dist=Math.hypot(p.x-game.qb.x,p.y-game.qb.y);
-if(dist>30){
-let receiver=game.receivers[selected-1];
-let tx=p.x,ty=p.y;
-let target=receiver;
-throwBall(target);
-if(game.ball){
-game.ball.tx=tx;
-game.ball.ty=ty;
-}
-}else{
-aim=null;
-}
-});
-
-function drawField(){
-ctx.fillStyle="#287c39";
-ctx.fillRect(0,0,900,470);
-
-for(let x=0;x<900;x+=100){
-ctx.fillStyle=x%200===0?"rgba(255,255,255,.04)":"rgba(0,0,0,.04)";
-ctx.fillRect(x,0,100,470);
-}
-ctx.strokeStyle="rgba(255,255,255,.8)";
-ctx.lineWidth=2;
-for(let x=30;x<=870;x+=50){
-ctx.beginPath();
-ctx.moveTo(x,0);
-ctx.lineTo(x,470);
-ctx.stroke();
-}
-ctx.fillStyle="#165326";
-ctx.fillRect(0,0,30,470);
-ctx.fillRect(870,0,30,470);
-ctx.fillStyle="white";
-ctx.font="bold 16px monospace";
-ctx.fillText("END ZONE",6,25);
-ctx.fillText("TOUCHDOWN",835,25);
-}
-
-function drawPlayer(x,y,color,label){
-ctx.fillStyle="#111";
-ctx.fillRect(x-11,y+12,22,5);
-ctx.fillStyle=color;
-ctx.fillRect(x-12,y-12,24,25);
-ctx.fillStyle="#111";
-ctx.fillRect(x-10,y-16,20,9);
-ctx.fillStyle="white";
-ctx.fillRect(x-5,y-13,10,3);
-ctx.fillStyle="white";
-ctx.font="bold 11px monospace";
-ctx.fillText(label,x-6,y+5);
-}
-
-function drawAim(){
-if(!aim||!game||!game.active)return;
-ctx.strokeStyle="#ffeb4b";
-ctx.lineWidth=4;
-ctx.setLineDash([7,5]);
-ctx.beginPath();
-ctx.moveTo(game.qb.x,game.qb.y);
-ctx.lineTo(aim.x,aim.y);
-ctx.stroke();
-ctx.setLineDash([]);
-ctx.fillStyle="#ffeb4b";
-ctx.beginPath();
-ctx.arc(aim.x,aim.y,7,0,Math.PI*2);
-ctx.fill();
+function drawBall(){
+ if(!ball) return;
+ ctx.save();
+ ctx.translate(ball.x,ball.y);
+ ctx.rotate(ball.angle||0);
+ ctx.fillStyle="#8b4513";
+ ctx.beginPath();
+ ctx.ellipse(0,0,13,7,0,0,Math.PI*2);
+ ctx.fill();
+ ctx.strokeStyle="white";
+ ctx.lineWidth=1;
+ ctx.stroke();
+ ctx.restore();
 }
 
 function draw(){
-if(!game)return;
-drawField();
+ ctx.clearRect(0,0,900,500);
+ field();
 
-game.receivers.forEach((p,i)=>{
-drawPlayer(p.x,p.y,"#399dff","WR");
-if(selected===i+1&&game.active){
-ctx.strokeStyle="#ffe44c";
-ctx.lineWidth=3;
-ctx.strokeRect(p.x-17,p.y-21,34,42);
-ctx.fillStyle="white";
-ctx.fillText(" "+(i+1),p.x+15,p.y-18);
-}
-});
+ drawPlayer(player,"#1769ff","YOU");
+ drawPlayer(receiver,"#1769ff","TEAMMATE");
 
-game.defenders.forEach(p=>drawPlayer(p.x,p.y,"#e34444","DEF"));
-drawPlayer(game.qb.x,game.qb.y,teamColor(),"QB");
-
-if(game.ball){
-ctx.fillStyle="#8b4513";
-ctx.beginPath();
-ctx.ellipse(game.ball.x,game.ball.y,11,7,0,0,Math.PI*2);
-ctx.fill();
-ctx.strokeStyle="white";
-ctx.stroke();
-}
-drawAim();
+ defenders.forEach(d=>drawPlayer(d,"#e52c2c","DEFENSE"));
+ drawBall();
 }
 
-function teamColor(){
-return "#f5c542";
+function startGame(){
+ if(playing) return;
+ playing=true;
+ message="Move around and avoid defenders!";
+ updateStats();
+
+ if(!gameTimer){
+  gameTimer=setInterval(()=>{
+   if(!playing)return;
+   time--;
+   updateStats();
+   if(time<=0){
+    playing=false;
+    clearInterval(gameTimer);
+    gameTimer=null;
+    message="Game over! Final score: "+score;
+    updateStats();
+   }
+  },1000);
+ }
+ spawnDefenders();
 }
 
-function update(){
-if(!game||!game.active)return;
-
-let carrier=game.carrier||game.qb;
-
-if(game.carrier){
-if(keys.ArrowUp||keys.w)carrier.y-=3;
-if(keys.ArrowDown||keys.s)carrier.y+=3;
-if(keys.ArrowLeft||keys.a)carrier.x-=3;
-if(keys.ArrowRight||keys.d)carrier.x+=3;
-carrier.x=Math.max(20,Math.min(880,carrier.x));
-carrier.y=Math.max(25,Math.min(445,carrier.y));
+function spawnDefenders(){
+ defenders=[];
+ for(let i=0;i<5;i++){
+  defenders.push({
+   x:350+Math.random()*350,
+   y:55+Math.random()*390,
+   r:14,
+   speed:0.8+Math.random()*0.8
+  });
+ }
 }
 
-if(!game.carrier&&!game.ball){
-game.receivers.forEach((p,i)=>{
-p.x=Math.min(750,p.x+0.45+i*.2);
-});
+function move(){
+ if(!playing)return;
+
+ let speed=3.5;
+ if(keys.ArrowUp||keys.w||keys.W)player.y-=speed;
+ if(keys.ArrowDown||keys.s||keys.S)player.y+=speed;
+ if(keys.ArrowLeft||keys.a||keys.A)player.x-=speed;
+ if(keys.ArrowRight||keys.d||keys.D)player.x+=speed;
+
+ player.x=Math.max(35,Math.min(865,player.x));
+ player.y=Math.max(40,Math.min(460,player.y));
+
+ receiver.y+=Math.sin(Date.now()/350)*1.5;
+ receiver.x=Math.min(830,receiver.x+0.25);
+
+ defenders.forEach(d=>{
+  let dx=player.x-d.x;
+  let dy=player.y-d.y;
+  let dist=Math.hypot(dx,dy)||1;
+  d.x+=dx/dist*d.speed;
+  d.y+=dy/dist*d.speed;
+
+  if(dist<player.r+d.r){
+   tackle();
+  }
+ });
+
+ if(ball){
+  ball.x+=ball.vx;
+  ball.y+=ball.vy;
+  ball.vy+=0.07;
+
+  if(ball.x>receiver.x-15&&ball.x<receiver.x+15&&
+     ball.y>receiver.y-15&&ball.y<receiver.y+15){
+   ball=null;
+   message="PASS COMPLETE!";
+   updateStats();
+  }
+
+  if(ball.x>880||ball.y>490||ball.y<10){
+   ball=null;
+   message="Incomplete pass!";
+   updateStats();
+  }
+ }
+
+ if(player.x>=855){
+  touchdown();
+ }
+
+ draw();
 }
 
-if(game.ball){
-let b=game.ball;
-let dx=b.tx-b.x,dy=b.ty-b.y;
-let dist=Math.hypot(dx,dy);
-if(dist<12){
-let target=b.target;
-let defender=game.defenders.some(d=>Math.hypot(d.x-target.x,d.y-target.y)<32);
-let catchChance=defender?.55:.92;
-if(Math.random()>catchChance){
-endPlay("INT");
-}else{
-game.carrier=target;
-game.ball=null;
-game.message="CAUGHT! RUN TO THE END ZONE!";
-}
-}else{
-b.x+=dx/dist*b.speed;
-b.y+=dy/dist*b.speed;
-}
+function throwBall(){
+ if(!playing||ball)return;
+
+ let dx=receiver.x-player.x;
+ let dy=receiver.y-player.y;
+ let distance=Math.hypot(dx,dy)||1;
+
+ ball={
+  x:player.x,
+  y:player.y,
+  vx:dx/distance*8,
+  vy:dy/distance*8,
+  angle:0
+ };
+
+ message="Ball is in the air!";
+ updateStats();
 }
 
-if(!game.ball){
-let runner=game.carrier;
-if(runner){
-for(let d of game.defenders){
-let dx=runner.x-d.x,dy=runner.y-d.y;
-let dist=Math.hypot(dx,dy);
-if(dist>0){
-d.x+=dx/dist*1.4;
-d.y+=dy/dist*1.4;
-}
-if(dist<19){
-let gain=Math.max(0,Math.floor((runner.x-110)/7));
-endPlay("TACKLE",gain);
-return;
-}
-}
-if(runner.x>=870){
-endPlay("TD");
-return;
-}
-}
-}
+function tackle(){
+ if(!playing)return;
+
+ playing=false;
+ down++;
+ message="TACKLED! Down "+down;
+ player.x=100;
+ player.y=250;
+ ball=null;
+
+ if(down>4){
+  down=1;
+  message="Turnover! New possession.";
+  player.x=100;
+  score=Math.max(0,score);
+ }
+
+ receiver.x=320;
+ receiver.y=160;
+ spawnDefenders();
+ updateStats();
+
+ setTimeout(()=>{
+  if(time>0)playing=true;
+ },900);
 }
 
-function loop(){
-update();
-draw();
-requestAnimationFrame(loop);
+function touchdown(){
+ playing=false;
+ score+=7;
+ down=1;
+ yards=10;
+ message="TOUCHDOWN! +7 POINTS!";
+ updateStats();
+
+ player.x=100;
+ player.y=250;
+ receiver.x=320;
+ receiver.y=160;
+ ball=null;
+ spawnDefenders();
+
+ setTimeout(()=>{
+  if(time>0){
+   playing=true;
+   message="New play! Go score again!";
+   updateStats();
+  }
+ },1500);
+}
+
+function resetGame(){
+ playing=false;
+ clearInterval(gameTimer);
+ gameTimer=null;
+
+ score=0;
+ down=1;
+ yards=10;
+ time=60;
+ ball=null;
+
+ player={x:100,y:250,r:13};
+ receiver={x:320,y:160,r:12};
+ spawnDefenders();
+
+ message="Press START GAME to begin!";
+ updateStats();
+ draw();
 }
 
 document.addEventListener("keydown",e=>{
-keys[e.key]=true;
-if(e.repeat)return;
-if(!game||!game.active)return;
-if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key))e.preventDefault();
-if("123".includes(e.key))selectReceiver(+e.key);
-if(e.code==="Space")throwSelected();
-if(e.key.toLowerCase()==="r")runPlay();
+ keys[e.key]=true;
+ if(e.code==="Space"){
+  e.preventDefault();
+  throwBall();
+ }
 });
-document.addEventListener("keyup",e=>keys[e.key]=false);
 
+document.addEventListener("keyup",e=>{
+ keys[e.key]=false;
+});
+
+function loop(){
+ move();
+ requestAnimationFrame(loop);
+}
+
+resetGame();
 loop();
 </script>
 </body>
